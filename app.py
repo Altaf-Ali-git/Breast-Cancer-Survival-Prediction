@@ -15,7 +15,7 @@ BASE_DIR = Path(__file__).parent
 MODEL_FILE = BASE_DIR / "breast_cancer_survival_model.pkl"
 THRESHOLD_FILE = BASE_DIR / "best_threshold.pkl"
 BACKGROUND_FILE = BASE_DIR / "shap_background.pkl"
-DATA_FILES = [BASE_DIR / "dataset" / "data.csv", BASE_DIR / "data.csv"]
+DATA_FILES = [BASE_DIR /"data.csv", BASE_DIR / "data.csv"]
 
 NUMERIC_COLS = ["Age", "Grade", "Tumor_Size", "Regional_Node_Examined", "Regional_Node_Positive"]
 CATEGORICAL_COLS = [
