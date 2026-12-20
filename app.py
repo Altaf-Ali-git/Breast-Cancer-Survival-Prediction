@@ -90,23 +90,55 @@ def encode(df):
     return out.astype(float)
 
 
+
 def load_background():
-    """Training patients that SHAP compares against."""
+    """Load training patients for SHAP explanations."""
+
     if BACKGROUND_FILE.exists():
         return joblib.load(BACKGROUND_FILE)
 
     for path in DATA_FILES:
-        if path.exists():
-            df = pd.read_csv(path).drop_duplicates()
-            df = df[df["Age"].between(18, 100)]
-            df = df[df["Grade"].between(1, 4)]
-            df = df[(df["Tumor_Size"] > 0) & (df["Tumor_Size"] <= 200)]
-            df = df[df["Regional_Node_Positive"] <= df["Regional_Node_Examined"]]
-            return df
+
+        if not path.exists():
+            continue
+
+        if path.stat().st_size == 0:
+            raise ValueError(f"The file {path.name} is empty.")
+
+        try:
+            df = pd.read_csv(path)
+        except pd.errors.EmptyDataError:
+            raise ValueError(f"{path.name} contains no readable columns.")
+
+        if df.empty:
+            raise ValueError(f"{path.name} contains no patient records.")
+
+        missing_cols = [c for c in FEATURES if c not in df.columns]
+
+        if missing_cols:
+            raise ValueError(
+                f"Missing columns in {path.name}: {missing_cols}"
+            )
+
+        df = df.drop_duplicates()
+
+        df = df[
+            df["Age"].between(18, 100)
+            & df["Grade"].between(1, 4)
+            & df["Tumor_Size"].between(1, 200)
+            & (
+                df["Regional_Node_Positive"]
+                <= df["Regional_Node_Examined"]
+            )
+        ]
+
+        if df.empty:
+            raise ValueError("No valid patient records remain for SHAP.")
+
+        return df
 
     raise FileNotFoundError(
-        "SHAP needs some training patients to compare against. Put data.csv in a 'dataset' "
-        "folder next to this file, or save shap_background.pkl from the notebook."
+        "Could not find data.csv or shap_background.pkl."
     )
 
 
